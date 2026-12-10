@@ -33,10 +33,10 @@ func NewGeneratorHandler() (*GeneratorHandler, error) {
 	}, nil
 }
 
-func (h *GeneratorHandler) GenerateProject(w http.ResponseWriter, r *http.Request) {
+func (h *GeneratorHandler) GenerateProject(w http.ResponseWriter, r *http.Request) error {
 	var request Request
 	if err := json.UnmarshalRead(r.Body, &request); err != nil {
-		http.Error(w, "failed to parse request", http.StatusBadRequest)
+		return err
 	}
 
 	var buf bytes.Buffer
@@ -44,33 +44,30 @@ func (h *GeneratorHandler) GenerateProject(w http.ResponseWriter, r *http.Reques
 
 	mainFile, err := zipWriter.Create("main.go")
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	if err := h.templates.ExecuteTemplate(mainFile, "main.go.tmpl", &request); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	modFile, err := zipWriter.Create("go.mod")
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	if err := h.templates.ExecuteTemplate(modFile, "go.mod.tmpl", &request); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	if err := zipWriter.Close(); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return err
 	}
 
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", `attachment; filename="generated.zip"`)
 
 	w.Write(buf.Bytes())
+
+	return nil
 }
