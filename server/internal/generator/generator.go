@@ -42,21 +42,11 @@ func (h *GeneratorHandler) GenerateProject(w http.ResponseWriter, r *http.Reques
 	var buf bytes.Buffer
 	zipWriter := zip.NewWriter(&buf)
 
-	mainFile, err := zipWriter.Create("main.go")
-	if err != nil {
+	if err := h.createFileInZip("main.go", "main.go.tmpl", zipWriter, request); err != nil {
 		return err
 	}
 
-	if err := h.templates.ExecuteTemplate(mainFile, "main.go.tmpl", &request); err != nil {
-		return err
-	}
-
-	modFile, err := zipWriter.Create("go.mod")
-	if err != nil {
-		return err
-	}
-
-	if err := h.templates.ExecuteTemplate(modFile, "go.mod.tmpl", &request); err != nil {
+	if err := h.createFileInZip("go.mod", "go.mod.tmpl", zipWriter, request); err != nil {
 		return err
 	}
 
@@ -68,6 +58,19 @@ func (h *GeneratorHandler) GenerateProject(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Disposition", `attachment; filename="generated.zip"`)
 
 	w.Write(buf.Bytes())
+
+	return nil
+}
+
+func (h *GeneratorHandler) createFileInZip(fileName, templateName string, zipWriter *zip.Writer, request Request) error {
+	file, err := zipWriter.Create(fileName)
+	if err != nil {
+		return err
+	}
+
+	if err := h.templates.ExecuteTemplate(file, templateName, &request); err != nil {
+		return err
+	}
 
 	return nil
 }
