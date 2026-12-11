@@ -50,6 +50,10 @@ func (h *GeneratorHandler) GenerateProject(w http.ResponseWriter, r *http.Reques
 		return err
 	}
 
+	if err := h.createFileInZip("/config/config.go", "config.go.tmpl", zipWriter, request); err != nil {
+		return err
+	}
+
 	if err := zipWriter.Close(); err != nil {
 		return err
 	}
